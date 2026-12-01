@@ -1,6 +1,6 @@
 // URL del CSV publicado de la pestaña "Publicadas" (Archivo > Compartir > Publicar en la web > CSV).
 // Es la ÚNICA línea que hay que cambiar para usar los datos reales:
-const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTRp3SYQuRF13-jq918KdkJnedCK-fFFhuQQ6h2lN5quyO6EAhN_7ME2uPhe2LtHxxzaSWVmK0c-DKo/pub?gid=1027982118&single=true&output=csv";
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQVjh6dCVv9-0QcbvXvLAvrXOH2uAdb5Wc4HQIVkA91utXwyPu_Lh1ufSYH0TnwSIsl_pUFVp7epYpF/pub?gid=1027982118&single=true&output=csv"; // hoja de becashnvoluntarios
 
 // Nombres de las columnas tal como aparecen en la primera fila de la hoja.
 // Solo cambia el texto de la derecha si en la hoja se llaman distinto.

@@ -15,28 +15,37 @@
  * Campos nuevos (15 de octubre): pega este archivo completo y ejecuta "actualizarCampos" una vez (ver abajo).
  *
  * Cómo usarlo (una sola vez):
- *   script.google.com (cuenta raudalesg99@gmail.com) > Nuevo proyecto > pega este archivo > Guardar >
+ *   script.google.com (cuenta becashnvoluntarios@gmail.com) > Nuevo proyecto > pega este archivo > Guardar >
  *   elige la función "configurarIds" > Ejecutar > acepta los permisos.
  *
  * Bitácora (9 de noviembre): pega este archivo completo, elige la función "crearBitacora" > Ejecutar >
  *   acepta los permisos nuevos (Google Docs y Drive). En "Registro de ejecución" aparece el enlace del documento.
  */
 // Versión de este archivo: si la que corre en Apps Script no coincide con GitHub, ejecuta "verVersion".
-const VERSION_SCRIPT = "2026-11-23 (género y seguridad)";
+const VERSION_SCRIPT = "2026-12-01 (cuenta becashnvoluntarios)";
 function verVersion() { Logger.log("Versión del script: " + VERSION_SCRIPT); }
-const IDS_FORMULARIO = "1Eh02U-z-BddnM5JcXh4vhYgvagMu1H1c1AS2bWNwfm4";
-const IDS_HOJA = "1rzRIiZHC14KqA4zYR-TMpgCVQ5k6dEJOI2XWYQsE8Qw";
+// Cuenta becashnvoluntarios@gmail.com (desde el 1 de diciembre de 2026).
+// Antes: hoja 1rzRIiZHC14KqA4zYR-TMpgCVQ5k6dEJOI2XWYQsE8Qw y formulario 1Eh02U-z-BddnM5JcXh4vhYgvagMu1H1c1AS2bWNwfm4 (raudalesg99, quedan de respaldo).
+const IDS_HOJA = "1Q9YwEKQ9SCW0_XG4yK6wBLGu_ZsdYiQ5OFzJDh0CtMI";
+const IDS_FORMULARIO = ""; // vacío = se usa el formulario conectado a la hoja (en la hoja: Formulario > Editar formulario)
+// Abre el formulario: el de IDS_FORMULARIO si está puesto; si no, el que está conectado a la hoja.
+function formulario() {
+  if (IDS_FORMULARIO) return FormApp.openById(IDS_FORMULARIO);
+  const url = SpreadsheetApp.openById(IDS_HOJA).getFormUrl();
+  if (!url) throw new Error("La hoja no tiene un formulario conectado. En la hoja: Herramientas > Administrar formulario.");
+  return FormApp.openByUrl(url);
+}
 const IDS_PREFIJO = "BPH-";
 const TITULO_CORREGIR = "ID de beca a corregir";
 // Correos que publican solos y pueden corregir por ID (en minúsculas).
-// raudalesg99@gmail.com está solo para las pruebas: quitarlo cuando se le entregue a Jenny.
-const CORREOS_QUE_PUBLICAN = ["becasparahn@gmail.com", "raudalesg99@gmail.com"];
+const CORREOS_QUE_PUBLICAN = ["becashnvoluntarios@gmail.com", "becasparahn@gmail.com"];
 // Quién recibe el aviso cuando otra persona (no BpH) registra una beca que queda pendiente de revisión.
-// Es el único correo que envía el script. raudalesg99@gmail.com está para las pruebas: quitarlo al entregar.
-const CORREOS_AVISO_PENDIENTES = ["becasparahn@gmail.com", "raudalesg99@gmail.com"];
+// Es el único correo que envía el script.
+const CORREOS_AVISO_PENDIENTES = ["becashnvoluntarios@gmail.com", "becasparahn@gmail.com"];
 // Bitácora: Google Docs donde se anota cada envío del formulario (el más reciente arriba).
 const TITULO_BITACORA = "Bitácora del buscador de becas";
-const CARPETA_BITACORA = "1JvVsCO7F_mM18OsN3Gqceed4ysDh0-Yp"; // carpeta "Buscador de becas BpH" en Drive
+const CARPETA_BITACORA = "1D1IGiPxtsRUF3t9QRCn6vX3IDi2EJqDU"; // carpeta "Buscador de becas BpH" en el Drive de voluntarios
+const BITACORA_INICIAL = "1Ri603HsjMMbAUb4yx5BQPmc7dv5-W89O-kEogfzMUGM"; // la bitácora copiada a voluntarios
 const LECTORES_BITACORA = ["becasparahn@gmail.com"]; // pueden ver la bitácora pero no editarla
 const LIMITE_BITACORA = 800000; // caracteres; al pasarlo, lo viejo se guarda en una copia y la bitácora sigue con el mismo enlace
 const COLUMNAS_PROPIAS = ["aprobada", "estado", "id_beca", "plazos", "archivada"]; // columnas de la hoja que no vienen del formulario
@@ -111,7 +120,7 @@ function correoVerificado() {
   const guardado = cache.get("correoVerificado");
   if (guardado) return guardado === "si";
   let ok = false;
-  try { ok = FormApp.openById(IDS_FORMULARIO).getEmailCollectionType() === FormApp.EmailCollectionType.VERIFIED; }
+  try { ok = formulario().getEmailCollectionType() === FormApp.EmailCollectionType.VERIFIED; }
   catch (err) { console.error("No se pudo revisar cómo recoge correos el formulario: " + err); }
   cache.put("correoVerificado", ok ? "si" : "no", 600);
   return ok;
@@ -139,7 +148,7 @@ function borrarPendientes(hoja, iId, id) {
 }
 
 function configurarIds() {
-  const form = FormApp.openById(IDS_FORMULARIO);
+  const form = formulario();
 
   // Pregunta opcional al inicio para corregir una beca ya enviada
   let item = form.getItems().find((i) => i.getTitle() === TITULO_CORREGIR);
@@ -456,7 +465,7 @@ const U = {
 // Ejecutar UNA vez (16 de octubre): "Fecha única" deja de llevar a "Fecha límite 1" y va a "Fecha de cierre".
 // Las rondas solo aparecen con "Varias rondas o fechas". Se puede volver a ejecutar sin duplicar nada.
 function agregarFechaUnica(desdeActualizar) {
-  const form = FormApp.openById(IDS_FORMULARIO);
+  const form = formulario();
   const T_ = FormApp.ItemType;
   const comoPB = (x) => x.asPageBreakItem ? x.asPageBreakItem() : x;
   const comoMC = (x) => x.asMultipleChoiceItem ? x.asMultipleChoiceItem() : x;
@@ -545,7 +554,7 @@ function unificarFechaCierre() {
   }
 
   // Renombrar la pregunta y su columna
-  const form = FormApp.openById(IDS_FORMULARIO);
+  const form = formulario();
   const item = form.getItems(FormApp.ItemType.DATE).find((i) => i.getTitle() === NUEVA);
   if (item) item.setTitle(U.fecha);
   cab = encabezados(hoja);
@@ -556,7 +565,7 @@ function unificarFechaCierre() {
 }
 
 function actualizarCampos() {
-  const form = FormApp.openById(IDS_FORMULARIO);
+  const form = formulario();
   const T_ = FormApp.ItemType;
   const comoPB = (x) => x.asPageBreakItem ? x.asPageBreakItem() : x;   // Item genérico o PageBreakItem
   const comoMC = (x) => x.asMultipleChoiceItem ? x.asMultipleChoiceItem() : x;
@@ -862,7 +871,7 @@ function urlPaginaCorregir() {
 
 // Arma el enlace prellenado para una fila de la hoja. Devuelve { url, faltan: [títulos que no se pudieron poner] }.
 function enlaceParaCorregir(cab, fila, form) {
-  form = form || FormApp.openById(IDS_FORMULARIO);
+  form = form || formulario();
   const T_ = FormApp.ItemType;
   const zona = zonaHoja();
   const respuesta = form.createResponse();
@@ -987,7 +996,7 @@ function probarEnlace() {
  * se vuelve a aplicar sola al final.
  * ===================================================================================================== */
 function activarArchivar(desdeActualizar) {
-  const form = FormApp.openById(IDS_FORMULARIO);
+  const form = formulario();
   const T_ = FormApp.ItemType;
   const reintentar = (f) => { for (let k = 1; ; k++) { try { return f(); } catch (e) { if (k >= 5) throw e; Utilities.sleep(3000 * k); } } };
   const items = reintentar(() => form.getItems());
@@ -1109,7 +1118,7 @@ function agregarOpciones(sel, titulo, valores, conOtro) {
 }
 
 function sincronizarOpciones() {
-  const form = FormApp.openById(IDS_FORMULARIO);
+  const form = formulario();
   const hoja = SpreadsheetApp.openById(IDS_HOJA).getSheetByName("Respuestas");
   const cab = encabezados(hoja);
   const datos = hoja.getRange(2, 1, Math.max(hoja.getLastRow() - 1, 1), cab.length).getValues();
@@ -1143,7 +1152,7 @@ function sincronizarOpciones() {
  *  Se puede volver a ejecutar sin duplicar nada.
  * ===================================================================================================== */
 function agregarGenero() {
-  const form = FormApp.openById(IDS_FORMULARIO);
+  const form = formulario();
   let it = form.getItems().find((i) => i.getTitle() === N.genero);
   if (!it) {
     it = form.addMultipleChoiceItem().setTitle(N.genero)
@@ -1178,7 +1187,7 @@ const QUITAR_OPCIONES = { [N.nivel]: ["Pregrado y posgrado"] };
 const BASURA_EN_CASILLAS = { [N.idioma]: ["Arabe e ingles"] };
 
 function alinearFormularioYHoja() {
-  const form = FormApp.openById(IDS_FORMULARIO);
+  const form = formulario();
   const nivel = form.getItems().find((i) => i.getTitle() === N.nivel);
   if (!nivel || nivel.getType() !== FormApp.ItemType.CHECKBOX) {
     throw new Error("Primero cambia la pregunta \"Nivel\" a \"Casillas\" en el editor del formulario y vuelve a ejecutar.");
@@ -1222,7 +1231,7 @@ function alinearFormularioYHoja() {
 // Después de cada envío: lo que se escribió en "Otro" queda como opción para la próxima vez.
 function aprenderOpciones(cab, fila) {
   try {
-    const items = FormApp.openById(IDS_FORMULARIO).getItems();
+    const items = formulario().getItems();
     PREGUNTAS_CON_OTRO.forEach((titulo) => {
       const it = items.find((i) => i.getTitle() === titulo && itemDeSeleccion(i));
       const col = cab.indexOf(titulo);
@@ -1348,7 +1357,7 @@ function lineaEnlaces(hoja, filaNum) {
 // Enlace prellenado: "Publicar o volver a publicar una beca" con el código ya puesto. "" si no se pudo.
 function enlacePublicar(codigo) {
   try {
-    const form = FormApp.openById(IDS_FORMULARIO);
+    const form = formulario();
     const r = form.createResponse();
     let listo = 0;
     form.getItems().forEach((item) => {
@@ -1379,7 +1388,8 @@ function urlBitacora() {
 // Abre la bitácora guardada en las propiedades del script; si no existe, la crea.
 function bitacora() {
   const props = PropertiesService.getScriptProperties();
-  const id = props.getProperty("BITACORA_ID");
+  let id = props.getProperty("BITACORA_ID");
+  if (!id && BITACORA_INICIAL) { id = BITACORA_INICIAL; props.setProperty("BITACORA_ID", id); }
   if (id) {
     try { return DocumentApp.openById(id); } catch (e) { console.error("No se pudo abrir la bitácora, se crea otra: " + e); }
   }
